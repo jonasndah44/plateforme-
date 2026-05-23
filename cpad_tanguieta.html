@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CPAD-Tanguiéta — Paiement de Contribution</title>
+<script src="https://cdn.jsdelivr.net/npm/fedapay-js@1.1.7/dist/js/fedapay.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Georgia,'Times New Roman',serif;background:#eef2f9;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:1rem}
+  .platform{max-width:560px;width:100%;background:white;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,48,135,0.15)}
+  .header{background:#003087;padding:1.2rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:4px solid #FFD700}
+  .logo-box{width:72px;height:72px;background:white;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:4px;flex-shrink:0}
+  .logo-box svg{width:100%;height:100%}
+  .header-center{text-align:center;flex:1}
+  .header-center .title1{color:#FFD700;font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase}
+  .header-center .title2{color:white;font-size:15px;font-weight:bold;margin:4px 0 2px}
+  .header-center .title3{color:#cce0ff;font-size:11px;font-style:italic}
+  .section-title{background:#003087;color:#FFD700;text-align:center;padding:0.6rem;font-size:13px;font-weight:bold;letter-spacing:1px;margin:0 1rem;border-radius:0 0 8px 8px}
+  .form-card{margin:1rem;background:#f7f9ff;border:1.5px solid #b8cce8;border-radius:10px;padding:1.5rem}
+  .form-row{margin-bottom:1.1rem}
+  .form-row label{display:block;font-size:13px;color:#003087;font-weight:bold;margin-bottom:5px}
+  .form-row input,.form-row select{width:100%;padding:10px 12px;border:1.5px solid #b8cce8;border-radius:6px;font-size:14px;background:white;color:#1a1a2e;font-family:inherit}
+  .form-row input:focus,.form-row select:focus{outline:none;border-color:#003087}
+  .montant-display{background:#003087;color:#FFD700;border-radius:8px;padding:0.8rem 1.2rem;text-align:center;margin-bottom:1.2rem}
+  .montant-display .label{font-size:12px;color:#cce0ff}
+  .montant-display .amount{font-size:22px;font-weight:bold}
+  .info-box{background:#e8f0fe;border:1px solid #b8cce8;border-radius:8px;padding:0.8rem 1rem;margin-bottom:1.2rem;font-size:12px;color:#003087}
+  .btn-payer{width:100%;background:#003087;color:#FFD700;border:none;border-radius:8px;padding:13px;font-size:16px;font-weight:bold;cursor:pointer;font-family:inherit;letter-spacing:1px;transition:background 0.2s}
+  .btn-payer:hover{background:#002060}
+  .btn-payer:disabled{background:#888;color:#ccc;cursor:not-allowed}
+  .btn-secondary{width:100%;background:white;color:#003087;border:2px solid #003087;border-radius:8px;padding:11px;font-size:14px;font-weight:bold;cursor:pointer;font-family:inherit;margin-top:0.8rem}
+  .btn-secondary:hover{background:#e8f0fe}
+  .step{display:none}
+  .step.active{display:block}
+  .spinner{width:48px;height:48px;border:4px solid #e0e8f0;border-top:4px solid #003087;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1rem}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .success-icon{width:64px;height:64px;background:#003087;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem}
+  .success-icon svg{width:36px;height:36px}
+  .quittance{margin:1rem;background:white;border:2.5px solid #003087;border-radius:10px;overflow:hidden}
+  .quittance-header{background:#003087;padding:1rem 1.2rem;display:flex;align-items:center;justify-content:space-between}
+  .quittance-logo{width:54px;height:54px;background:white;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:3px;flex-shrink:0}
+  .quittance-logo svg{width:100%;height:100%}
+  .q-center{text-align:center;flex:1;color:white}
+  .q-center .q-title{font-size:13px;font-weight:bold;color:#FFD700}
+  .q-center .q-sub{font-size:11px;color:#cce0ff;margin-top:2px}
+  .quittance-body{padding:1.2rem}
+  .q-amount{text-align:center;border:2px solid #003087;border-radius:8px;padding:0.8rem;margin-bottom:1rem}
+  .q-amount .q-label{font-size:12px;color:#555}
+  .q-amount .q-val{font-size:26px;font-weight:bold;color:#003087}
+  .q-table{width:100%;border-collapse:collapse;font-size:13px}
+  .q-table tr{border-bottom:0.5px solid #dce5f0}
+  .q-table td{padding:7px 4px}
+  .q-table td:first-child{color:#555;width:45%}
+  .q-table td:last-child{font-weight:bold;color:#1a1a2e;text-align:right}
+  .q-valid{text-align:center;margin-top:1rem;padding:0.6rem;background:#e8f8ee;border-radius:6px;font-size:12px;color:#1a6630;font-weight:bold}
+  .q-footer{background:#003087;color:#cce0ff;text-align:center;font-size:11px;padding:0.6rem;border-top:3px solid #FFD700}
+  .q-footer span{color:#FFD700;font-weight:bold}
+  .error-msg{color:#cc2200;font-size:12px;margin-top:5px;display:none}
+  .sandbox-badge{background:#FFD700;color:#003087;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:20px;text-align:center;margin:0.5rem 1rem 0;display:block}
+  @media print{
+    body{background:white;padding:0}
+    .platform{box-shadow:none;border-radius:0;max-width:100%}
+    #step5 .btn-secondary,#step5 .btn-payer{display:none}
+    .quittance{margin:0;border-radius:0}
+    .sandbox-badge{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="platform">
+
+  <div class="header">
+    <div class="logo-box">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="90" height="20" rx="3" fill="#003087"/>
+        <text x="50" y="19" font-family="Arial" font-size="9" font-weight="bold" fill="#FFD700" text-anchor="middle">ASSEMBLÉES DE DIEU</text>
+        <path d="M10,30 L10,85 Q10,95 20,95 L80,95 Q90,95 90,85 L90,30 Z" fill="none" stroke="#003087" stroke-width="4"/>
+        <path d="M15,30 L15,83 Q15,90 22,90 L78,90 Q85,90 85,83 L85,30 Z" fill="#f0f4ff"/>
+        <rect x="14" y="28" width="72" height="5" fill="#003087"/>
+        <text x="50" y="73" font-family="Arial Black,Arial" font-size="32" font-weight="900" fill="#003087" text-anchor="middle">AD</text>
+        <rect x="20" y="34" width="30" height="18" rx="2" fill="#003087"/>
+        <text x="35" y="44" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">TOUT</text>
+        <text x="35" y="50" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">L'ÉVANGILE</text>
+      </svg>
+    </div>
+    <div class="header-center">
+      <div class="title1">Assemblées de Dieu</div>
+      <div class="title2">CPAD — Tanguiéta</div>
+      <div class="title3">Collège Privé Assemblées de Dieu</div>
+    </div>
+    <div class="logo-box">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="5" width="90" height="20" rx="3" fill="#003087"/>
+        <text x="50" y="19" font-family="Arial" font-size="9" font-weight="bold" fill="#FFD700" text-anchor="middle">ASSEMBLÉES DE DIEU</text>
+        <ellipse cx="50" cy="62" rx="42" ry="38" fill="none" stroke="#003087" stroke-width="4"/>
+        <ellipse cx="50" cy="62" rx="38" ry="34" fill="#f0f4ff"/>
+        <text x="42" y="78" font-family="Arial Black,Arial" font-size="38" font-weight="900" fill="#003087" text-anchor="middle" font-style="italic">AD</text>
+        <rect x="14" y="32" width="30" height="18" rx="2" fill="#003087"/>
+        <text x="29" y="42" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">TOUT L'</text>
+        <text x="29" y="48" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">ÉVANGILE</text>
+      </svg>
+    </div>
+  </div>
+
+  <span class="sandbox-badge">⚠️ MODE TEST (SANDBOX) — Aucun argent réel prélevé</span>
+  <div class="section-title">PLATEFORME DE PAIEMENT DE CONTRIBUTION</div>
+
+  <!-- ÉTAPE 1 -->
+  <div id="step1" class="step active">
+    <div class="form-card">
+      <div class="form-row">
+        <label>Nom</label>
+        <input type="text" id="nom" placeholder="Entrez votre nom de famille"/>
+        <div class="error-msg" id="err-nom">Veuillez entrer votre nom.</div>
+      </div>
+      <div class="form-row">
+        <label>Prénom(s)</label>
+        <input type="text" id="prenom" placeholder="Entrez votre prénom"/>
+        <div class="error-msg" id="err-prenom">Veuillez entrer votre prénom.</div>
+      </div>
+      <div class="form-row">
+        <label>Classe / Niveau</label>
+        <select id="classe">
+          <option value="">— Sélectionnez votre classe —</option>
+          <option>6ème</option><option>5ème</option><option>4ème</option>
+          <option>3ème</option><option>2nde</option><option>1ère</option><option>Terminale</option>
+        </select>
+        <div class="error-msg" id="err-classe">Veuillez sélectionner votre classe.</div>
+      </div>
+      <div class="form-row">
+        <label>Type de contribution</label>
+        <select id="type-contrib" onchange="updateMontant()">
+          <option value="">— Sélectionnez le type —</option>
+          <option value="5000">Frais de scolarité — 5 000 FCFA</option>
+          <option value="10000">Cotisation trimestrielle — 10 000 FCFA</option>
+          <option value="25000">Frais annuels — 25 000 FCFA</option>
+          <option value="3000">Frais d'inscription — 3 000 FCFA</option>
+          <option value="autre">Autre montant</option>
+        </select>
+        <div class="error-msg" id="err-type">Veuillez sélectionner le type de contribution.</div>
+      </div>
+      <div class="form-row" id="autre-montant-row" style="display:none">
+        <label>Montant (FCFA)</label>
+        <input type="number" id="autre-montant" placeholder="Ex: 7500"/>
+      </div>
+      <div class="montant-display">
+        <div class="label">Montant à payer</div>
+        <div class="amount" id="display-montant">— FCFA</div>
+      </div>
+      <div class="form-row">
+        <label>Votre e-mail (pour la quittance)</label>
+        <input type="email" id="email" placeholder="exemple@gmail.com"/>
+      </div>
+      <button class="btn-payer" onclick="lancerPaiement()">Payer maintenant →</button>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 : Chargement -->
+  <div id="step2" class="step">
+    <div class="form-card" style="text-align:center;padding:2.5rem 1.5rem">
+      <div class="spinner"></div>
+      <div style="color:#003087;font-weight:bold;font-size:15px">Connexion à FedaPay...</div>
+      <div style="color:#666;font-size:13px;margin-top:6px">Ouverture de la fenêtre de paiement Mobile Money</div>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 3 : Succès -->
+  <div id="step3" class="step">
+    <div class="form-card" style="text-align:center;padding:2.5rem 1.5rem">
+      <div class="success-icon">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 18l7 7 13-13" stroke="#FFD700" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div style="color:#003087;font-size:18px;font-weight:bold;margin-bottom:6px">Paiement réussi !</div>
+      <div style="color:#555;font-size:13px;margin-bottom:1.5rem">Votre contribution a été enregistrée avec succès.</div>
+      <button class="btn-payer" onclick="showQuittance()">Voir la quittance →</button>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 4 : Quittance -->
+  <div id="step4" class="step">
+    <div class="quittance">
+      <div class="quittance-header">
+        <div class="quittance-logo">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect x="5" y="5" width="90" height="20" rx="3" fill="#003087"/>
+            <text x="50" y="19" font-family="Arial" font-size="9" font-weight="bold" fill="#FFD700" text-anchor="middle">ASSEMBLÉES DE DIEU</text>
+            <path d="M10,30 L10,85 Q10,95 20,95 L80,95 Q90,95 90,85 L90,30 Z" fill="none" stroke="#003087" stroke-width="4"/>
+            <path d="M15,30 L15,83 Q15,90 22,90 L78,90 Q85,90 85,83 L85,30 Z" fill="white"/>
+            <rect x="14" y="28" width="72" height="5" fill="#003087"/>
+            <text x="50" y="73" font-family="Arial Black,Arial" font-size="32" font-weight="900" fill="#003087" text-anchor="middle">AD</text>
+            <rect x="20" y="34" width="30" height="18" rx="2" fill="#003087"/>
+            <text x="35" y="44" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">TOUT</text>
+            <text x="35" y="50" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">L'ÉVANGILE</text>
+          </svg>
+        </div>
+        <div class="q-center">
+          <div class="q-title">QUITTANCE DE PAIEMENT</div>
+          <div class="q-sub">CPAD — Tanguiéta · Assemblées de Dieu</div>
+        </div>
+        <div class="quittance-logo">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <rect x="5" y="5" width="90" height="20" rx="3" fill="#003087"/>
+            <text x="50" y="19" font-family="Arial" font-size="9" font-weight="bold" fill="#FFD700" text-anchor="middle">ASSEMBLÉES DE DIEU</text>
+            <ellipse cx="50" cy="62" rx="42" ry="38" fill="none" stroke="#003087" stroke-width="4"/>
+            <ellipse cx="50" cy="62" rx="38" ry="34" fill="white"/>
+            <text x="42" y="78" font-family="Arial Black,Arial" font-size="38" font-weight="900" fill="#003087" text-anchor="middle" font-style="italic">AD</text>
+            <rect x="14" y="32" width="30" height="18" rx="2" fill="#003087"/>
+            <text x="29" y="42" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">TOUT L'</text>
+            <text x="29" y="48" font-family="Arial" font-size="5" fill="#FFD700" text-anchor="middle">ÉVANGILE</text>
+          </svg>
+        </div>
+      </div>
+      <div class="quittance-body">
+        <div class="q-amount">
+          <div class="q-label">Montant réglé</div>
+          <div class="q-val" id="q-montant">—</div>
+        </div>
+        <table class="q-table">
+          <tr><td>N° Quittance</td><td id="q-ref">—</td></tr>
+          <tr><td>N° Transaction FedaPay</td><td id="q-feda">—</td></tr>
+          <tr><td>Date &amp; Heure</td><td id="q-date">—</td></tr>
+          <tr><td>Nom &amp; Prénom</td><td id="q-nom">—</td></tr>
+          <tr><td>Classe</td><td id="q-classe">—</td></tr>
+          <tr><td>Type de contribution</td><td id="q-type">—</td></tr>
+          <tr><td>N° de réception école</td><td>0159480504</td></tr>
+          <tr><td>Statut</td><td style="color:#1a6630">✔ PAYÉ</td></tr>
+        </table>
+        <div class="q-valid">✔ Paiement validé via FedaPay — Conservez ce document comme preuve</div>
+      </div>
+      <div class="q-footer">
+        <span>CPAD-Tanguiéta</span> · Collège Privé Assemblées de Dieu · Tanguiéta, Bénin
+      </div>
+    </div>
+    <div style="margin:0 1rem 1rem">
+      <button class="btn-payer" onclick="window.print()">🖨 Imprimer la quittance</button>
+      <button class="btn-secondary" onclick="nouveauPaiement()">+ Nouveau paiement</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let montantValue = 0;
+  let transactionId = '';
+
+  const FEDAPAY_PUBLIC_KEY = 'pk_sandbox_de115phNkfqQhV9DTugiuyll';
+
+  function showStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step' + n).classList.add('active');
+  }
+
+  function updateMontant() {
+    const sel = document.getElementById('type-contrib').value;
+    const ar = document.getElementById('autre-montant-row');
+    if (sel === 'autre') {
+      ar.style.display = 'block';
+      montantValue = 0;
+      document.getElementById('display-montant').textContent = '— FCFA';
+    } else if (sel) {
+      ar.style.display = 'none';
+      montantValue = parseInt(sel);
+      document.getElementById('display-montant').textContent = montantValue.toLocaleString('fr-FR') + ' FCFA';
+    } else {
+      ar.style.display = 'none';
+      montantValue = 0;
+      document.getElementById('display-montant').textContent = '— FCFA';
+    }
+  }
+
+  function lancerPaiement() {
+    const nom = document.getElementById('nom').value.trim();
+    const prenom = document.getElementById('prenom').value.trim();
+    const classe = document.getElementById('classe').value;
+    const type = document.getElementById('type-contrib').value;
+    const email = document.getElementById('email').value.trim();
+
+    document.getElementById('err-nom').style.display = nom ? 'none' : 'block';
+    document.getElementById('err-prenom').style.display = prenom ? 'none' : 'block';
+    document.getElementById('err-classe').style.display = classe ? 'none' : 'block';
+    document.getElementById('err-type').style.display = type ? 'none' : 'block';
+    if (!nom || !prenom || !classe || !type) return;
+
+    if (type === 'autre') {
+      const m = parseInt(document.getElementById('autre-montant').value);
+      if (!m || m < 100) { alert('Veuillez entrer un montant valide.'); return; }
+      montantValue = m;
+    }
+
+    if (montantValue <= 0) { alert('Veuillez sélectionner un montant.'); return; }
+
+    showStep(2);
+
+    const typeSelect = document.getElementById('type-contrib');
+    const typeText = typeSelect.options[typeSelect.selectedIndex].text.split('—')[0].trim();
+
+    FedaPay.init({
+      public_key: FEDAPAY_PUBLIC_KEY,
+      transaction: {
+        amount: montantValue,
+        description: 'Contribution CPAD-Tanguiéta — ' + typeText + ' — ' + nom + ' ' + prenom + ' (' + classe + ')',
+        currency: { iso: 'XOF' },
+        callback_url: '',
+        custom_metadata: {
+          nom: nom,
+          prenom: prenom,
+          classe: classe,
+          type_contribution: typeText
+        }
+      },
+      customer: {
+        firstname: prenom,
+        lastname: nom,
+        email: email || 'eleve@cpadtanguieta.bj'
+      },
+      onComplete: function(resp) {
+        if (resp.reason === FedaPay.DIALOG_DISMISSED) {
+          showStep(1);
+        } else if (resp.transaction && resp.transaction.status === 'approved') {
+          transactionId = resp.transaction.id || ('TXN-' + Date.now());
+          showStep(3);
+        } else {
+          alert('Paiement non complété. Veuillez réessayer.');
+          showStep(1);
+        }
+      }
+    }).open();
+
+    setTimeout(() => { if (document.getElementById('step2').classList.contains('active')) showStep(1); }, 3000);
+  }
+
+  function showQuittance() {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('fr-FR') + ' à ' + now.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    const ref = 'CPAD-' + Date.now().toString().slice(-7);
+    const typeSelect = document.getElementById('type-contrib');
+    const typeText = typeSelect.options[typeSelect.selectedIndex].text.split('—')[0].trim();
+
+    document.getElementById('q-montant').textContent = montantValue.toLocaleString('fr-FR') + ' FCFA';
+    document.getElementById('q-ref').textContent = ref;
+    document.getElementById('q-feda').textContent = transactionId || '—';
+    document.getElementById('q-date').textContent = dateStr;
+    document.getElementById('q-nom').textContent = document.getElementById('nom').value.trim() + ' ' + document.getElementById('prenom').value.trim();
+    document.getElementById('q-classe').textContent = document.getElementById('classe').value;
+    document.getElementById('q-type').textContent = typeText;
+    showStep(4);
+  }
+
+  function nouveauPaiement() {
+    ['nom','prenom','email','autre-montant'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('classe').value = '';
+    document.getElementById('type-contrib').value = '';
+    document.getElementById('autre-montant-row').style.display = 'none';
+    document.getElementById('display-montant').textContent = '— FCFA';
+    montantValue = 0;
+    transactionId = '';
+    showStep(1);
+  }
+</script>
+</body>
+</html>
